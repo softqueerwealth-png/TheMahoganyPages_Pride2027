@@ -6,7 +6,7 @@ A public website for **Soft Queer Wealth's** independent community initiative ar
 
 ## What's on the site
 
-The site is one HTML file with five pages, switched by the URL hash.
+The site is one HTML file with five pages, switched by the URL hash.: https://softqueerwealth-png.github.io/TheMahoganyPages_Pride2027/
 
 | Page | Hash | What it shows |
 | --- | --- | --- |
