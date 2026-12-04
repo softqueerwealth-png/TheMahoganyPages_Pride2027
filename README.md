@@ -1,5 +1,5 @@
 # Off the Couch, Into Community
-DC Black Pride Weekend 2027
+## DC Black Pride Weekend 2027
 
 A public website for **Soft Queer Wealth's** independent community initiative around DC Black Pride Weekend (Memorial Day Weekend 2027). It shows the community and potential sponsors what we're building: The Mahogany Pages, Get Cute for Pride, curated party bundles, perks, care kits and sponsorship tiers.
 
