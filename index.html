@@ -133,9 +133,9 @@ ul.dots li::before{content:"";position:absolute;left:0;top:.62em;width:7px;heigh
 .addon{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer}
 .addon input{width:20px;height:20px;margin-top:2px;accent-color:var(--acc);flex:none}
 .summary{position:sticky;top:88px}
-.summary textarea{width:100%;min-height:200px;font:14px/1.5 Inter;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.summary textarea{width:100%;min-height:330px;font:14px/1.5 Inter;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .field{display:grid;gap:6px;margin-bottom:12px}.field label{font-size:14px;font-weight:600}
-.field input{font:16px Inter;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.field input,.field .sel{font:16px Inter;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .val{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .banner{background:var(--acc);color:var(--onacc);border-radius:12px;padding:18px 22px;font:500 20px Lora,serif;text-align:center;margin-top:22px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
@@ -331,11 +331,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
       <div class="card summary">
         <h3>Your partnership</h3>
         <p class="small" id="sumLine">Pick a tier to start.</p>
-        <div class="field"><label for="co">Company</label><input id="co" autocomplete="organization"></div>
+        <p class="small" style="margin-top:-4px">Fill this in and we'll put everything into one email for you.</p>
         <div class="field"><label for="nm">Your name</label><input id="nm" autocomplete="name"></div>
+        <div class="field"><label for="ttl">Your title</label><input id="ttl" autocomplete="organization-title" placeholder="e.g. Brand Marketing Manager"></div>
+        <div class="field"><label for="co">Company or brand</label><input id="co" autocomplete="organization"></div>
+        <div class="field"><label for="em">Your email</label><input id="em" type="email" autocomplete="email"></div>
+        <div class="field"><label for="ph">Phone (optional)</label><input id="ph" type="tel" autocomplete="tel"></div>
         <div class="field"><label for="goal">Your main goal</label><input id="goal" placeholder="e.g. trial for a new spritz in DC"></div>
+        <div class="field"><label for="bud">Budget range (optional)</label><select id="bud" class="sel"><option value="">Not sure yet</option><option>Under $2,500</option><option>$2,500 – $7,500</option><option>$7,500 – $15,000</option><option>$15,000+</option></select></div>
+        <div class="lbl" style="margin:16px 0 6px;font:600 12px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)">Your email, ready to send</div>
         <textarea id="inq" aria-label="Your inquiry, ready to send" readonly></textarea>
-        <div class="ctas" style="margin-top:12px"><button class="btn" id="copy" type="button">Copy my inquiry</button></div>
+        <div class="ctas" style="margin-top:12px"><a class="btn" id="mail" href="#">Email it to us</a><button class="btn ghost" id="copy" type="button">Copy it</button></div>
         <p class="note" id="sendto"></p>
       </div>
     </div>
@@ -447,8 +453,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     { id: "care", name: "Care kits", d: "Sexual health and wellness kits for every bundle guest, made for women and femmes." },
   ];
   let tier = null; const picked = new Set();
-  try { const s = JSON.parse(localStorage.getItem("sqw-pride-partner") || "null"); if (s) { tier = TIERS.find((t) => t.id === s.tier) || null; (s.addons || []).forEach((a) => picked.add(a)); ["co", "nm", "goal"].forEach((k) => { if (s[k]) $("#" + k).value = s[k]; }); } } catch (e) { /* fine */ }
-  const save = () => { try { localStorage.setItem("sqw-pride-partner", JSON.stringify({ tier: tier && tier.id, addons: [...picked], co: $("#co").value, nm: $("#nm").value, goal: $("#goal").value })); } catch (e) { /* fine */ } };
+  try { const s = JSON.parse(localStorage.getItem("sqw-pride-partner") || "null"); if (s) { tier = TIERS.find((t) => t.id === s.tier) || null; (s.addons || []).forEach((a) => picked.add(a)); ["co", "nm", "goal", "ttl", "em", "ph", "bud"].forEach((k) => { if (s[k]) $("#" + k).value = s[k]; }); } } catch (e) { /* fine */ }
+  const save = () => { try { localStorage.setItem("sqw-pride-partner", JSON.stringify({ tier: tier && tier.id, addons: [...picked], co: $("#co").value, nm: $("#nm").value, goal: $("#goal").value, ttl: $("#ttl").value, em: $("#em").value, ph: $("#ph").value, bud: $("#bud").value })); } catch (e) { /* fine */ } };
   const fmt = (n) => n.toLocaleString("en-US");
   const drawTiers = () => {
     $("#tiers").innerHTML = TIERS.map((t) => `<button type="button" class="tier" data-tier="${t.id}" aria-pressed="${tier === t}"><span class="lvl">${t.lvl}</span><h3>${t.name}</h3><span class="pitch">${t.pitch}</span><ul class="dots">${t.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul><span class="foot"><span>From <b>${t.price}</b> · custom quote</span><span class="pick">${tier === t ? "Selected ✓ · tap to remove" : "Choose " + t.name}</span></span></button>`).join("");
@@ -465,14 +471,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     if (pk.textContent !== String(n)) { pk.textContent = n; pk.classList.add("bump"); setTimeout(() => pk.classList.remove("bump"), 200); }
     const adds = ADDONS.filter((a) => picked.has(a.id)).map((a) => a.name);
     $("#sumLine").textContent = tier ? `${tier.lvl}: ${tier.name}${adds.length ? " + " + adds.length + " add-on" + (adds.length === 1 ? "" : "s") : ""}` : "Pick a tier to start.";
-    const co = $("#co").value.trim(), nm = $("#nm").value.trim(), goal = $("#goal").value.trim();
-    $("#inq").value = `Hi Soft Queer Wealth team,\n\nWe're interested in partnering on DC Black Pride Weekend 2027.\n\nTier: ${tier ? tier.lvl + " " + tier.name + " (" + tier.pitch + ", from " + tier.price + ")" : "not sure yet"}\nAdd-ons: ${adds.length ? adds.join(", ") : "none yet"}\nMain goal: ${goal || "to discuss"}\n\nCan we set up a short call?\n\n${nm || "Name"}${co ? "\n" + co : ""}`;
-    $("#sendto").innerHTML = CONFIG.contactEmail ? `Send it to <a href="mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent("DC Black Pride 2027 partnership")}">${CONFIG.contactEmail}</a>` : "Paste it into an email to the Soft Queer Wealth team.";
+    const v = (k) => $("#" + k).value.trim();
+    const co = v("co"), nm = v("nm"), goal = v("goal"), ttl = v("ttl"), em = v("em"), ph = v("ph"), bud = v("bud");
+    const body = `Hi Soft Queer Wealth team,\n\nWe're interested in partnering on DC Black Pride Weekend 2027.\n\nTier: ${tier ? tier.lvl + " " + tier.name + " (" + tier.pitch + ", from " + tier.price + ")" : "not sure yet"}\nAdd-ons: ${adds.length ? adds.join(", ") : "none yet"}\nMain goal: ${goal || "to discuss"}\nBudget range: ${bud || "not sure yet"}\n\nCan we set up a short call?\n\n${nm || "[Your name]"}${ttl ? ", " + ttl : ""}\n${co || "[Company or brand]"}\n${em || "[Your email]"}${ph ? "\n" + ph : ""}`;
+    $("#inq").value = body;
+    const subj = "DC Black Pride 2027 partnership" + (co ? " | " + co : "");
+    $("#mail").href = `mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    $("#sendto").innerHTML = `“Email it to us” opens your email app with everything filled in. If it doesn't open, copy it and send it to <b>${CONFIG.contactEmail}</b>.`;
     save();
   };
   $("#tiers").addEventListener("click", (e) => { const b = e.target.closest("[data-tier]"); if (!b) return; const t = TIERS.find((x) => x.id === b.dataset.tier); tier = tier === t ? null : t; drawTiers(); const nb = document.querySelector(`[data-tier="${b.dataset.tier}"]`); if (nb) nb.focus({ preventScroll: true }); });
   $("#addons").addEventListener("change", (e) => { const c = e.target.closest("[data-addon]"); if (!c) return; c.checked ? picked.add(c.dataset.addon) : picked.delete(c.dataset.addon); drawSum(); });
-  ["co", "nm", "goal"].forEach((k) => $("#" + k).addEventListener("input", drawSum));
+  ["co", "nm", "goal", "ttl", "em", "ph", "bud"].forEach((k) => $("#" + k).addEventListener("input", drawSum));
   $("#copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#inq").value); toast("Inquiry copied"); } catch (e) { $("#inq").select(); toast("Select all and copy"); } });
 
   drawTiers(); route();
